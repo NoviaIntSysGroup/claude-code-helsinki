@@ -1,6 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
-<head>
+<html lang="en"><head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Claude Helsinki · Event Report</title>
@@ -10,12 +9,12 @@
 
   <!-- Google Fonts — Playfair Display (display) + Inter (body) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,700;1,400;1,500&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,700;1,400;1,500&amp;family=Inter:wght@300;400;500;600&amp;display=swap" rel="stylesheet">
 
   <style>
     /* ═══════════════════════════════════════════════════════════
-       STEP 1 · DESIGN TOKENS
+       DESIGN TOKENS
        Single source of truth for all visual decisions.
        Palette is extracted directly from the Claude Helsinki logo.
     ═══════════════════════════════════════════════════════════ */
@@ -368,7 +367,58 @@
 
 
     /* ═══════════════════════════════════════════════════════════
-       STEP 6 · PDF / PRINT EXPORT
+       INLINE EDITOR
+       UI for editing slide text in place. Hidden in print/PDF.
+    ═══════════════════════════════════════════════════════════ */
+    #editor-bar {
+      position: fixed; top: 20px; left: 20px; z-index: 10000;
+      display: flex; align-items: center; gap: 10px;
+      font: 500 14px/1 'Inter', sans-serif;
+    }
+    #editor-bar button {
+      border: none; cursor: pointer;
+      padding: 10px 18px; border-radius: 8px;
+      font: 600 14px/1 'Inter', sans-serif;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.25);
+      transition: opacity 0.2s, transform 0.1s;
+    }
+    #editor-bar button:hover  { opacity: 0.85; }
+    #editor-bar button:active { transform: translateY(1px); }
+    #edit-toggle { background: #1C1A18; color: #fff; }
+    #edit-status {
+      background: rgba(28,26,24,0.82); color: #fff;
+      padding: 8px 14px; border-radius: 8px;
+      max-width: 320px;
+    }
+    /* Status chip only shows when it has a message */
+    #edit-status:empty { display: none; }
+
+    /* Hide the editor toolbar + PDF button while presenting fullscreen (press F).
+       Reveal fullscreens the whole page, so without this they'd stay on screen.
+       Prefixed selectors are kept in separate rules — one unknown selector in a
+       group would invalidate the whole group. */
+    :fullscreen #editor-bar,
+    :fullscreen #export-btn        { display: none !important; }
+    :-webkit-full-screen #editor-bar,
+    :-webkit-full-screen #export-btn { display: none !important; }
+
+    /* Highlight editable regions while editing */
+    .editing [data-edit] {
+      outline: 1.5px dashed rgba(212,113,74,0.45);
+      outline-offset: 4px;
+      border-radius: 3px;
+      cursor: text;
+      transition: outline-color 0.15s, background 0.15s;
+    }
+    .editing [data-edit]:hover { outline-color: rgba(212,113,74,0.9); }
+    .editing [data-edit]:focus {
+      outline: 2px solid var(--terra);
+      background: rgba(212,113,74,0.06);
+    }
+
+
+    /* ═══════════════════════════════════════════════════════════
+       PDF / PRINT EXPORT
        Open index.html?print-pdf in Chrome → Ctrl+P → Save as PDF
        Settings: A4 landscape, no margins, background graphics ON.
     ═══════════════════════════════════════════════════════════ */
@@ -376,6 +426,8 @@
     @media print {
       .reveal .fragment            { opacity: 1 !important; transform: none !important; visibility: visible !important; }
       *                            { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+      #editor-bar, #export-btn     { display: none !important; }
+      [data-edit]                  { outline: none !important; }
     }
   </style>
 
@@ -390,7 +442,7 @@
 
 <div class="reveal">
   <div class="slides" id="slides-root">
-    <!-- Slides injected by JS — see STEP 4/5 below -->
+    <!-- Slides injected by JS — see SLIDE TEMPLATES / RENDER ENGINE below -->
   </div>
 </div>
 
@@ -398,207 +450,203 @@
 <script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/reveal.js"></script>
 <script>
 /* ═══════════════════════════════════════════════════════════════
-   STEP 2 · SLIDE DATA
+   SLIDE DATA
    Raw content for all 6 slides.
    Source: data/summary.md (verbatim).
+
+   ▸ The inline editor (see EDITOR MODULE below) rewrites the array between the
+     SLIDES:START / SLIDES:END markers. Keep the markers intact.
 ═══════════════════════════════════════════════════════════════ */
+/* === SLIDES:START (edited by the inline editor — do not remove these markers) === */
 const SLIDES = [
-
-  /* 01 · Cover */
   {
-    layout: 'cover',
-    bg: 'bg-cream',
-    title: 'Claude Code<br>for Developers',
-    location: 'Helsinki',
-    date: '27.5.2026',
-    subtitle: "A practitioner's report from a day of shared insights",
+    "layout": "cover",
+    "bg": "bg-cream",
+    "title": "Claude Code<br>for Developers",
+    "location": "Helsinki",
+    "date": "27.5.2026",
+    "subtitle": "A practitioner's report from a day of shared insights"
   },
-
-  /* 02 · The Event */
   {
-    layout: 'content',
-    bg: 'bg-cream',
-    eyebrow: 'The Event',
-    title: 'Sharing How We Use Claude Code',
-    body: 'An opportunity to discuss, share thoughts, and listen to interesting presentations on how others use Claude Code in companies — from solo developers to cross-functional teams.',
-    chips: ['Presentations', 'Open discussion', 'Peer exchange'],
-    num: '02',
+    "layout": "content",
+    "bg": "bg-cream",
+    "eyebrow": "The Event",
+    "title": "Sharing How We Use Claude Code",
+    "body": "An opportunity to discuss, share thoughts, and listen to interesting presentations on how others use Claude Code in companies — from solo developers to cross-functional teams.",
+    "chips": [
+      "Presentations",
+      "Open discussion",
+      "Peer exchange"
+    ]
   },
-
-  /* 03 · Skills as Documentation */
   {
-    layout: 'two-col',
-    bg: 'bg-cream',
-    eyebrow: 'Key Topic · Skills & Knowledge',
-    title: 'Skills Replace Documentation',
-    columns: [
+    "layout": "two-col",
+    "bg": "bg-cream",
+    "eyebrow": "Key Topic · Skills & Knowledge",
+    "title": "Skills Replace Documentation",
+    "columns": [
       {
-        tag: 'Wikis → Skill files',
-        body: 'Skill files stay up-to-date because agents continuously use them — and people are <strong>forced to update them</strong> when they want agent help.',
+        "tag": "Wikis → Skill files",
+        "body": "Skill files stay up-to-date because agents continuously use them — and people are <strong>forced to update them</strong> when they want agent help."
       },
       {
-        tag: 'Tacit Knowledge → Skill files',
-        body: 'Common questions get answered by agents. Co-workers need less direct input, enabling <strong>more autonomous work</strong> across the team.',
-      },
+        "tag": "Tacit Knowledge → Skill files",
+        "body": "Common questions get answered by agents. Co-workers need less direct input, enabling <strong>more autonomous work</strong> across the team."
+      }
+    ]
+  },
+  {
+    "layout": "quote",
+    "bg": "bg-cream",
+    "eyebrow": "Organisational Impact",
+    "quote": "\"Each person handles a more diverse set of tasks and completes them faster — on their own.\"",
+    "body": "Together, self-updating skill files and documented tacit knowledge enable each person to handle a more diverse set of tasks — and complete them faster."
+  },
+  {
+    "layout": "stat",
+    "bg": "bg-cream",
+    "eyebrow": "Takeaway 1 · Productivity",
+    "title": "Beyond the<br>20–40% Studies",
+    "body": "Published gains understate real-world impact. The true ceiling is higher — and doesn't yet account for tasks that were previously <em>unthinkable</em>.",
+    "stat": "~2×",
+    "statNote": "for people who have learned to use agents well",
+    "cardBody": "Plus: agents make possible what individuals or organisations could not have done at all a couple of years ago — which may also explain why adoption persists even when measured gains seem small."
+  },
+  {
+    "layout": "list",
+    "bg": "bg-cream",
+    "eyebrow": "Takeaway 2 · Scope",
+    "title": "Claude Code is Not<br>Just for Programming",
+    "items": [
+      "Creating files, using MCP &amp; CLI tools, and fetching information for non-coding tasks.",
+      "Adoption spreading beyond developers — programmers and non-programmers alike.",
+      "Typical example: ditching PowerPoint to have Claude create HTML-based slide decks directly <em style=\"opacity:0.6\">(you're looking at one right now)</em>.",
+      "Benefits will grow further as software transitions to agent-native architectures (e.g., ANCHOR for engineering data)."
     ],
-    num: '03',
-  },
-
-  /* 04 · Organisational Impact */
-  {
-    layout: 'quote',
-    bg: 'bg-cream',
-    eyebrow: 'Organisational Impact',
-    quote: '"Each person handles a more diverse set of tasks and completes them faster — on their own."',
-    body: 'Together, self-updating skill files and documented tacit knowledge enable each person to handle a more diverse set of tasks — and complete them faster.',
-    num: '04',
-  },
-
-  /* 05 · Productivity */
-  {
-    layout: 'stat',
-    bg: 'bg-cream',
-    eyebrow: 'Takeaway 1 · Productivity',
-    title: 'Beyond the<br>20–40% Studies',
-    body: "Published gains understate real-world impact. The true ceiling is higher — and doesn't yet account for tasks that were previously <em>unthinkable</em>.",
-    stat: '~2×',
-    statNote: 'for people who have learned to use agents well',
-    cardBody: 'Plus: agents make possible what individuals or organisations could not have done at all a couple of years ago — which may also explain why adoption persists even when measured gains seem small.',
-    num: '05',
-  },
-
-  /* 06 · Beyond Coding */
-  {
-    layout: 'list',
-    bg: 'bg-cream',
-    eyebrow: 'Takeaway 2 · Scope',
-    title: 'Claude Code is Not<br>Just for Programming',
-    items: [
-      'Creating files, using MCP &amp; CLI tools, and fetching information for non-coding tasks.',
-      'Adoption spreading beyond developers — programmers and non-programmers alike.',
-      'Typical example: ditching PowerPoint to have Claude create HTML-based slide decks directly <em style="opacity:0.6">(you\'re looking at one right now)</em>.',
-      'Benefits will grow further as software transitions to agent-native architectures (e.g. ANCHOR for engineering data).',
-    ],
-    footnote: '',
-    num: '06',
-  },
-
+    "footnote": ""
+  }
 ];
+/* === SLIDES:END === */
 
 
 /* ═══════════════════════════════════════════════════════════════
-   STEP 5 · SLIDE TEMPLATES (REUSABLE COMPONENTS)
+   SLIDE TEMPLATES (REUSABLE COMPONENTS)
    Pure functions: slide data → HTML string.
    Each template is self-contained and independently testable.
 ═══════════════════════════════════════════════════════════════ */
+const pad2 = n => String(n).padStart(2, '0');
+
+/* Shared slide footer: corner logo + auto "NN / TOTAL" counter.
+   Number is derived from the slide index, total from SLIDES.length —
+   so adding or removing a slide never needs manual renumbering. */
+function footer(i) {
+  return `<img src="assets/logo.png" alt="" class="logo-corner">
+        <span class="slide-num">${pad2(i + 1)} / ${pad2(SLIDES.length)}</span>`;
+}
+
 const T = {
 
   /* ── Cover ─────────────────────────────────────────────── */
-  cover({ bg, title, location, date, subtitle }) {
+  cover({ bg, title, location, date, subtitle }, i) {
     return `
       <div class="slide l-cover ${bg}">
         <img src="assets/logo.png" alt="Claude Helsinki" class="logo-hero">
-        <h1 class="display" style="margin-top:var(--s2); color:var(--terra);">${title}</h1>
-        <p class="meta-line">${location}&nbsp;&nbsp;·&nbsp;&nbsp;${date}</p>
-        <p class="body-lg" style="max-width:500px;">${subtitle}</p>
+        <h1 class="display" style="margin-top:var(--s2); color:var(--terra);" data-edit="${i}/title">${title}</h1>
+        <p class="meta-line"><span data-edit="${i}/location">${location}</span>&nbsp;&nbsp;·&nbsp;&nbsp;<span data-edit="${i}/date">${date}</span></p>
+        <p class="body-lg" style="max-width:500px;" data-edit="${i}/subtitle">${subtitle}</p>
       </div>
     `;
   },
 
   /* ── Content ────────────────────────────────────────────── */
-  content({ bg, eyebrow, title, body, chips, num }) {
-    const chipHTML = chips.map(c => `<span class="chip">${c}</span>`).join('');
+  content({ bg, eyebrow, title, body, chips }, i) {
+    const chipHTML = chips.map((c, j) => `<span class="chip" data-edit="${i}/chips/${j}">${c}</span>`).join('');
     return `
       <div class="slide l-content ${bg}">
-        <span class="eyebrow">${eyebrow}</span>
-        <h2 class="headline">${title}</h2>
+        <span class="eyebrow" data-edit="${i}/eyebrow">${eyebrow}</span>
+        <h2 class="headline" data-edit="${i}/title">${title}</h2>
         <hr class="rule">
-        <p class="body-lg" style="max-width:740px;">${body}</p>
+        <p class="body-lg" style="max-width:740px;" data-edit="${i}/body">${body}</p>
         <div class="chip-row fragment fade-up">${chipHTML}</div>
-        <img src="assets/logo.png" alt="" class="logo-corner">
-        <span class="slide-num">${num} / 06</span>
+        ${footer(i)}
       </div>
     `;
   },
 
   /* ── Two-column cards ───────────────────────────────────── */
-  'two-col'({ bg, eyebrow, title, columns, num }) {
-    const cols = columns.map((c, i) => `
-      <div class="card fragment fade-up" data-fragment-index="${i}">
-        <span class="card-tag">${c.tag}</span>
-        <p class="body-base">${c.body}</p>
+  'two-col'({ bg, eyebrow, title, columns }, i) {
+    const cols = columns.map((c, j) => `
+      <div class="card fragment fade-up" data-fragment-index="${j}">
+        <span class="card-tag" data-edit="${i}/columns/${j}/tag">${c.tag}</span>
+        <p class="body-base" data-edit="${i}/columns/${j}/body">${c.body}</p>
       </div>
     `).join('');
     return `
       <div class="slide l-two-col ${bg}">
-        <span class="eyebrow">${eyebrow}</span>
-        <h2 class="headline">${title}</h2>
+        <span class="eyebrow" data-edit="${i}/eyebrow">${eyebrow}</span>
+        <h2 class="headline" data-edit="${i}/title">${title}</h2>
         <hr class="rule">
         <div class="grid-cards">${cols}</div>
-        <img src="assets/logo.png" alt="" class="logo-corner">
-        <span class="slide-num">${num} / 06</span>
+        ${footer(i)}
       </div>
     `;
   },
 
   /* ── Pull quote ─────────────────────────────────────────── */
-  quote({ bg, eyebrow, quote, body, num }) {
+  quote({ bg, eyebrow, quote, body }, i) {
     return `
       <div class="slide l-quote ${bg}">
-        <span class="eyebrow">${eyebrow}</span>
-        <blockquote class="quote-block fragment fade-up">${quote}</blockquote>
+        <span class="eyebrow" data-edit="${i}/eyebrow">${eyebrow}</span>
+        <blockquote class="quote-block fragment fade-up" data-edit="${i}/quote">${quote}</blockquote>
         <hr class="rule" style="margin-top:var(--s5);">
-        <p class="body-lg fragment fade-up" style="max-width:660px;">${body}</p>
-        <img src="assets/logo.png" alt="" class="logo-corner">
-        <span class="slide-num">${num} / 06</span>
+        <p class="body-lg fragment fade-up" style="max-width:660px;" data-edit="${i}/body">${body}</p>
+        ${footer(i)}
       </div>
     `;
   },
 
   /* ── Stat split ─────────────────────────────────────────── */
-  stat({ bg, eyebrow, title, body, stat, statNote, cardBody, num }) {
+  stat({ bg, eyebrow, title, body, stat, statNote, cardBody }, i) {
     return `
       <div class="slide l-stat ${bg}">
         <div class="grid-half">
           <div>
-            <span class="eyebrow">${eyebrow}</span>
-            <h2 class="headline">${title}</h2>
+            <span class="eyebrow" data-edit="${i}/eyebrow">${eyebrow}</span>
+            <h2 class="headline" data-edit="${i}/title">${title}</h2>
             <hr class="rule">
-            <p class="body-lg">${body}</p>
+            <p class="body-lg" data-edit="${i}/body">${body}</p>
           </div>
           <div class="col-stack">
             <div class="fragment fade-up">
-              <div class="stat-num">${stat}</div>
-              <p class="stat-note">${statNote}</p>
+              <div class="stat-num" data-edit="${i}/stat">${stat}</div>
+              <p class="stat-note" data-edit="${i}/statNote">${statNote}</p>
             </div>
             <div class="card stat-card fragment fade-up">
-              <p class="body-base">${cardBody}</p>
+              <p class="body-base" data-edit="${i}/cardBody">${cardBody}</p>
             </div>
           </div>
         </div>
-        <img src="assets/logo.png" alt="" class="logo-corner">
-        <span class="slide-num">${num} / 06</span>
+        ${footer(i)}
       </div>
     `;
   },
 
   /* ── Numbered list ──────────────────────────────────────── */
-  list({ bg, eyebrow, title, items, footnote, num }) {
-    const listHTML = items.map((item, i) => `
-      <li class="fragment fade-up" data-fragment-index="${i}">
-        <span class="num-badge">0${i + 1}</span>
-        <span class="num-body">${item}</span>
+  list({ bg, eyebrow, title, items, footnote }, i) {
+    const listHTML = items.map((item, j) => `
+      <li class="fragment fade-up" data-fragment-index="${j}">
+        <span class="num-badge">0${j + 1}</span>
+        <span class="num-body" data-edit="${i}/items/${j}">${item}</span>
       </li>
     `).join('');
     return `
       <div class="slide l-list ${bg}">
-        <span class="eyebrow">${eyebrow}</span>
-        <h2 class="headline">${title}</h2>
+        <span class="eyebrow" data-edit="${i}/eyebrow">${eyebrow}</span>
+        <h2 class="headline" data-edit="${i}/title">${title}</h2>
         <hr class="rule">
         <ul class="num-list">${listHTML}</ul>
-        ${footnote ? `<p class="footnote fragment fade-up">${footnote}</p>` : ''}
-        <img src="assets/logo.png" alt="" class="logo-corner">
-        <span class="slide-num">${num} / 06</span>
+        ${footnote ? `<p class="footnote fragment fade-up" data-edit="${i}/footnote">${footnote}</p>` : ''}
+        ${footer(i)}
       </div>
     `;
   },
@@ -607,42 +655,45 @@ const T = {
 
 
 /* ═══════════════════════════════════════════════════════════════
-   STEP 4 · RENDER ENGINE
-   Iterates SLIDES, calls the matching template, injects into DOM.
+   SHARED STATE & RENDER ENGINE
+   Module-level state, the localStorage restore, and the SLIDES → DOM renderer.
 ═══════════════════════════════════════════════════════════════ */
-(function render() {
+const EDIT_LS_KEY = 'helsinki-deck-draft-v1';
+let draftRestored = false;   // true if locally-saved edits were applied over the file's text
+let ORIGINAL_HTML = '';      // pristine page source, captured before anything mutates the DOM
+
+/* Re-apply edits saved in this browser (localStorage) over the text baked into the file,
+   so reopening index.html always shows your latest work — even before you've downloaded
+   and replaced the file. If the saved edits already match the file (you replaced it), the
+   local copy is dropped so things stay clean. */
+function applyLocalEdits() {
+  try {
+    const raw = localStorage.getItem(EDIT_LS_KEY);
+    if (!raw) return;
+    const draft = JSON.parse(raw);
+    if (!draft || !Array.isArray(draft.slides)) return;
+    if (JSON.stringify(draft.slides) === JSON.stringify(SLIDES)) {
+      localStorage.removeItem(EDIT_LS_KEY);               // file already up to date
+    } else {
+      draft.slides.forEach((s, i) => { if (SLIDES[i]) SLIDES[i] = s; });
+      draftRestored = true;
+    }
+  } catch (e) { console.warn('Local edits restore failed', e); }
+}
+
+function renderSlides() {
   const root = document.getElementById('slides-root');
-  SLIDES.forEach(slide => {
+  SLIDES.forEach((slide, i) => {
     const section = document.createElement('section');
     section.setAttribute('data-transition', 'fade');
-    section.innerHTML = T[slide.layout](slide);
+    section.innerHTML = T[slide.layout](slide, i);
     root.appendChild(section);
   });
-})();
+}
 
 
 /* ═══════════════════════════════════════════════════════════════
-   REVEAL.JS INITIALISATION
-═══════════════════════════════════════════════════════════════ */
-Reveal.initialize({
-  width:           1920,
-  height:          1080,
-  margin:          0,
-  minScale:        0.1,
-  maxScale:        2.0,
-  controls:        true,
-  controlsTutorial: false,
-  progress:        true,
-  hash:            true,
-  center:          false,
-  transition:            'fade',
-  transitionSpeed:       'default',
-  pdfSeparateFragments:  false,
-});
-
-
-/* ═══════════════════════════════════════════════════════════════
-   STEP 6 · PDF EXPORT
+   PDF EXPORT
    Opens ?print-pdf in a new tab. The browser renders all slides
    using its own engine (fonts already loaded, no external fetches),
    then auto-triggers the print dialog.
@@ -653,15 +704,273 @@ function exportPDF() {
   window.open(location.pathname + '?print-pdf');
 }
 
-// In print-pdf mode: wait for fonts + Reveal, then open print dialog
-if (window.location.search.indexOf('print-pdf') !== -1) {
-  Reveal.addEventListener('ready', function () {
-    document.fonts.ready.then(function () {
-      setTimeout(function () { window.print(); }, 800);
-    });
+
+/* ═══════════════════════════════════════════════════════════════
+   BOOT
+   Runs once the document is fully parsed. Captures a pristine copy of
+   the page source FIRST — before render, Reveal, or the editor touch the
+   DOM — so "Download" can rebuild a clean index.html with no server and
+   no leftover runtime markup. Then renders, starts Reveal, wires the editor.
+═══════════════════════════════════════════════════════════════ */
+function boot() {
+  ORIGINAL_HTML = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+
+  applyLocalEdits();
+  renderSlides();
+
+  Reveal.initialize({
+    width:           1920,
+    height:          1080,
+    margin:          0,
+    minScale:        0.1,
+    maxScale:        2.0,
+    controls:        true,
+    controlsTutorial: false,
+    progress:        true,
+    hash:            true,
+    center:          false,
+    transition:            'fade',
+    transitionSpeed:       'default',
+    pdfSeparateFragments:  false,
   });
+
+  // In print-pdf mode: wait for fonts + Reveal, then open print dialog
+  if (window.location.search.indexOf('print-pdf') !== -1) {
+    Reveal.addEventListener('ready', function () {
+      document.fonts.ready.then(function () {
+        setTimeout(function () { window.print(); }, 800);
+      });
+    });
+  }
+
+  initEditor();
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', boot);
+} else {
+  boot();
+}
+
+
+/* ═══════════════════════════════════════════════════════════════
+   EDITOR MODULE
+   "Edit"  → every text region becomes editable in place; edits autosave
+             to this browser so reopening the file shows your latest work.
+   "Done"  → writes your edits straight back into index.html. On Chromium
+             browsers (Chrome/Edge/Brave/Opera) this is an in-place save via
+             the File System Access API — you pick the file once, ever, even
+             from a plain file:// page. Browsers without that API (Firefox/
+             Safari) fall back to downloading an updated index.html to drop
+             into the repo. Either way: commit & push to publish.
+   The updated file is rebuilt from the pristine source captured at boot
+   (ORIGINAL_HTML) — no DOM cloning, no fetch — so it works offline/file://.
+═══════════════════════════════════════════════════════════════ */
+function initEditor() {
+  const toggle = document.getElementById('edit-toggle');
+  const status = document.getElementById('edit-status');
+  const supportsFS = ('showOpenFilePicker' in window);
+  let editing = false;
+  let dirty = false;       // edits made since the last save
+  let fileHandle = null;   // remembered index.html handle (File System Access API)
+
+  const setStatus = msg => { status.textContent = msg; };
+
+  /* ── model path helpers (paths look like "2/columns/0/body") ── */
+  function setByPath(obj, path, value) {
+    const keys = path.split('/');
+    const last = keys.pop();
+    const target = keys.reduce((o, k) => o[k], obj);
+    target[last] = value;
+  }
+
+  /* ── enter / exit edit mode ── */
+  function onInput(e) {
+    const el = e.currentTarget;
+    setByPath(SLIDES, el.getAttribute('data-edit'), el.innerHTML);
+    dirty = true;
+    persistDraft();
+  }
+  const stopRevealKeys = e => e.stopPropagation();
+
+  function enable() {
+    editing = true;
+    document.body.classList.add('editing');
+    toggle.textContent = 'Done';
+    document.querySelectorAll('[data-edit]').forEach(el => {
+      el.setAttribute('contenteditable', 'true');
+      el.addEventListener('input', onInput);
+      el.addEventListener('keydown', stopRevealKeys);
+    });
+    Reveal.configure({ keyboard: false });
+    setStatus(supportsFS
+      ? 'Click any text to edit. Press Done to save to index.html.'
+      : "Click any text to edit. Press Done to download an updated index.html (this browser can't write files directly).");
+  }
+  function disable() {
+    editing = false;
+    document.body.classList.remove('editing');
+    toggle.textContent = 'Edit';
+    document.querySelectorAll('[data-edit]').forEach(el => {
+      el.removeAttribute('contenteditable');
+      el.removeEventListener('input', onInput);
+      el.removeEventListener('keydown', stopRevealKeys);
+    });
+    Reveal.configure({ keyboard: true });
+  }
+
+  /* ── autosave edits in this browser, so reopening the file restores them ── */
+  function persistDraft() {
+    try {
+      localStorage.setItem(EDIT_LS_KEY, JSON.stringify({ savedAt: new Date().toISOString(), slides: SLIDES }));
+    } catch (e) { /* quota / private mode — ignore */ }
+  }
+  function clearDraft() { try { localStorage.removeItem(EDIT_LS_KEY); } catch (e) {} }
+
+  /* ── build a clean index.html: take the pristine source captured at boot and
+        swap in the current SLIDES data between the markers. No DOM cloning (which
+        would capture Reveal's injected markup) and no fetch (blocked on file://). ── */
+  function buildUpdatedHTML() {
+    const source = ORIGINAL_HTML;
+    const startMark = '/* === SLIDES:START';
+    const endMark   = '/* === SLIDES:END === */';
+    const startIdx = source.indexOf(startMark);
+    const endIdx   = source.indexOf(endMark);
+    if (startIdx === -1 || endIdx === -1) {
+      throw new Error('SLIDES:START / SLIDES:END markers not found in the page source');
+    }
+    const afterStartLine = source.indexOf('\n', startIdx) + 1;
+    const block = 'const SLIDES = ' + JSON.stringify(SLIDES, null, 2) + ';\n';
+    return source.slice(0, afterStartLine) + block + source.slice(endIdx);
+  }
+
+  /* ── remember the chosen index.html across reloads (File System Access handles
+        are structured-cloneable, so they persist in IndexedDB) → pick the file once ── */
+  function idbHandle(method, value) {
+    return new Promise((resolve, reject) => {
+      const open = indexedDB.open('deck-editor', 1);
+      open.onupgradeneeded = () => open.result.createObjectStore('kv');
+      open.onerror   = () => reject(open.error);
+      open.onsuccess = () => {
+        try {
+          const db = open.result;
+          const store = db.transaction('kv', method === 'get' ? 'readonly' : 'readwrite').objectStore('kv');
+          const req = method === 'get' ? store.get('fileHandle') : store.put(value, 'fileHandle');
+          req.onsuccess = () => resolve(req.result);
+          req.onerror   = () => reject(req.error);
+        } catch (e) { reject(e); }   // e.g. DataCloneError
+      };
+    });
+  }
+
+  /* Resolve a writable handle to index.html, picking the file only if we don't already
+     have one remembered. Must run inside a user gesture (the Done click). */
+  async function getHandle() {
+    if (fileHandle) return fileHandle;
+    try { const stored = await idbHandle('get'); if (stored) fileHandle = stored; } catch (e) { /* ignore */ }
+    if (!fileHandle) {
+      [fileHandle] = await window.showOpenFilePicker({
+        id: 'deck-index-html',
+        types: [{ description: 'HTML', accept: { 'text/html': ['.html', '.htm'] } }],
+      });
+      try { await idbHandle('put', fileHandle); } catch (e) { /* ignore */ }
+    }
+    return fileHandle;
+  }
+
+  async function ensureWritable(handle) {
+    const opts = { mode: 'readwrite' };
+    if ((await handle.queryPermission(opts)) === 'granted') return true;
+    return (await handle.requestPermission(opts)) === 'granted';
+  }
+
+  function downloadUpdated() {
+    const blob = new Blob([buildUpdatedHTML()], { type: 'text/html' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'index.html';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(a.href);
+  }
+
+  /* Write the current edits back into index.html. Returns true on success.
+     Chromium: in-place via File System Access API. Others: download fallback. */
+  async function save() {
+    setStatus('Saving…');
+    try {
+      const updated = buildUpdatedHTML();
+      if (supportsFS) {
+        const handle = await getHandle();
+        if (!(await ensureWritable(handle))) {
+          setStatus('Write permission denied — press Done again to retry.');
+          return false;
+        }
+        let writable;
+        try {
+          writable = await handle.createWritable();
+        } catch (e) {
+          // remembered file is gone/moved — forget it so the next Done re-picks
+          fileHandle = null;
+          try { await idbHandle('put', null); } catch (_) {}
+          throw new Error("Couldn't open the saved index.html — press Done to pick it again.");
+        }
+        await writable.write(updated);
+        await writable.close();
+        dirty = false;
+        clearDraft();   // the file on disk is now the source of truth
+        setStatus('Saved to ' + handle.name + ' at ' + new Date().toLocaleTimeString() + '. Commit & push to publish.');
+      } else {
+        downloadUpdated();
+        dirty = false;
+        // keep the draft: the file isn't actually replaced until the user moves the download in
+        setStatus('Downloaded index.html — replace the file in your repo, then push. Your edits stay here meanwhile.');
+      }
+      return true;
+    } catch (e) {
+      if (e && e.name === 'AbortError') { setStatus('Save cancelled — your edits are still here.'); return false; }
+      console.error(e);
+      setStatus('Save failed: ' + e.message);
+      return false;
+    }
+  }
+
+  /* Pre-load a previously chosen index.html handle so saving never re-opens the picker. */
+  if (supportsFS) {
+    idbHandle('get').then(h => { if (h && !fileHandle) fileHandle = h; }).catch(() => {});
+  }
+
+  toggle.addEventListener('click', async () => {
+    if (!editing) { enable(); return; }
+    /* "Done": write the edits to index.html, then leave edit mode. If the save is
+       cancelled or fails, stay in edit mode so nothing is lost. */
+    if (dirty) {
+      toggle.disabled = true;
+      const ok = await save();
+      toggle.disabled = false;
+      if (!ok) return;     // keeps the "Saved" / "cancelled" message visible
+    } else {
+      setStatus('');
+    }
+    disable();
+  });
+
+  /* Reopened with locally-saved edits not yet in the file (e.g. after a crash, or a
+     download not yet moved in): show them (already applied at boot) and surface a gentle,
+     non-blocking note — but stay in view mode. */
+  if (draftRestored) {
+    dirty = true;
+    setStatus('Showing edits saved in this browser. Press Edit, then Done to save.');
+  }
 }
 </script>
+
+<!-- Inline editor toolbar — sits outside the Reveal viewport so it won't appear in captures -->
+<div id="editor-bar">
+  <button id="edit-toggle">Edit</button>
+  <span id="edit-status"></span>
+</div>
 
 <!-- Export button — sits outside the Reveal viewport so it won't appear in captures -->
 <button id="export-btn" onclick="exportPDF()" style="
@@ -673,5 +982,6 @@ if (window.location.search.indexOf('print-pdf') !== -1) {
   transition: opacity 0.2s;
 " onmouseover="this.style.opacity='.85'" onmouseout="this.style.opacity='1'">Export PDF</button>
 
-</body>
-</html>
+
+
+</body></html>

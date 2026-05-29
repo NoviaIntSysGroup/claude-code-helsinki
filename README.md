@@ -30,6 +30,32 @@ Step 4: Refactor into reusable slide components.
 
 Claude Code read `data/summary.md` and `assets/logo.png`, planned the slide structure, derived a colour palette from the logo, and produced a self-contained `index.html` — all in one go.
 
+## Editing the slides
+
+You can edit the slide text **directly on the slides** — no tools and no server.
+
+1. **Open `index.html` in your browser** (just double-click it). Use **Chrome or Edge** to
+   save changes straight back into the file.
+2. Click **Edit** (top-left), then click any heading or paragraph and type over it. Edits
+   autosave in your browser, so reopening the file always shows your latest text.
+3. Click **Done** to save your changes into `index.html`. The very first time, you'll be
+   asked to pick `index.html` once — the editor remembers it after that.
+4. Commit and push — GitHub Pages updates the public deck:
+
+   ```
+   git add index.html && git commit -m "Update slide text" && git push
+   ```
+
+Notes:
+- Saving in place uses the browser's File System Access API, which works in Chromium
+  browsers (Chrome, Edge, Brave, Opera) — even when you open the file directly (`file://`).
+- In **Firefox/Safari** (no File System Access API), **Done** instead downloads an updated
+  `index.html`; drop it into the repo to replace the old file. Until you do, your edits live
+  in the browser and reopening the file still shows them; once the file matches, the browser
+  copy clears itself automatically.
+- This edits existing text only. Adding or removing slides, list items, or chips is still
+  done in the `SLIDES` array in `index.html` (between the `SLIDES:START`/`SLIDES:END` markers).
+
 ## Event summary
 
 Read the full report in [data/summary.md](data/summary.md).
@@ -38,6 +64,6 @@ Read the full report in [data/summary.md](data/summary.md).
 
 | File | Description |
 |------|-------------|
-| `index.html` | The generated Reveal.js presentation |
+| `index.html` | The generated Reveal.js presentation + the inline text editor |
 | `data/summary.md` | Source text given to Claude Code |
 | `assets/logo.png` | Event logo given to Claude Code |
